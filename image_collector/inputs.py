@@ -7,6 +7,8 @@ from pathlib import Path
 from typing import List
 from urllib.parse import quote_plus
 
+from image_collector.style_library import planned_search_terms
+
 
 BROAD_SEARCH_TERMS = {
     "infographic": [
@@ -63,8 +65,12 @@ def keyword_to_url(site: str, keyword: str) -> str:
     return routes[site]
 
 
-def broad_search_terms(image_type: str = "general", languages=None, requirement: str = "") -> List[str]:
+def broad_search_terms(image_type: str = "general", languages=None, requirement: str = "", style_profile: str = "", site: str = "") -> List[str]:
     """Return intentionally broad terms; detailed requirements remain post-download filters."""
+    if style_profile:
+        profile_terms = planned_search_terms(style_profile, site, languages)
+        if profile_terms:
+            return profile_terms
     terms = list(BROAD_SEARCH_TERMS.get(image_type, BROAD_SEARCH_TERMS["general"]))
     languages = set(languages or [])
     if languages == {"zh"}:

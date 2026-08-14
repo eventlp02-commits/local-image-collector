@@ -26,8 +26,10 @@ The Web UI runs at `http://127.0.0.1:8765/`.
 - Runtime assets: `outputs/image_collector/assets`
 - Job logs: `outputs/image_collector/logs/job-{id}.log`
 - Dedicated Xiaohongshu Chrome profile: `outputs/image_collector/browser_profiles/xiaohongshu`
+- Style library: `image_collector/style_library.py`
 
 Never commit `outputs/`, downloaded images, browser profiles, cookies, SQLite databases, or credentials.
+Never add internal-document reference images to source control. `style_library.py` may contain derived search terms and visual rules only; private reference files belong under `outputs/image_collector/reference_library/`.
 
 ## Recommended Agent Workflow
 
@@ -54,6 +56,8 @@ python3 -m image_collector --db outputs/image_collector/catalog.sqlite3 web --ho
 ```
 
 5. For Xiaohongshu profile collection, use the app’s dedicated Chrome session. The user must sign in or open accessible profile pages. The agent may drive the isolated session through `127.0.0.1:9223` only for visible page extraction and scrolling.
+
+6. For style-sensitive jobs, select a profile in the Web UI or use matching Chinese/English requirement text. The profile controls broad query planning and documents rejection cues, but it does not remove watermarks or use private reference images as network inputs.
 
 ## Common Tasks
 
@@ -111,4 +115,3 @@ python3 -m image_collector --db outputs/image_collector/catalog.sqlite3 cancel J
 - Jobs report useful progress and site metrics.
 - Downloaded files exist on disk and are linked in SQLite.
 - Any blocked site/login/CAPTCHA condition is explicitly reported.
-

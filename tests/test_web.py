@@ -21,6 +21,17 @@ class WebTests(unittest.TestCase):
             self.assertEqual(json.loads(app.api_get("/api/reviews")[2])[0]["reason"], "low_resolution")
             self.assertEqual(json.loads(app.api_get("/api/sites")[2]), {})
 
+    def test_api_exposes_dataset_statistics(self):
+        with TemporaryDirectory() as tmp:
+            catalog = Catalog(Path(tmp) / "catalog.sqlite3")
+            catalog.upsert_asset("stats", "/tmp/missing.jpg", "image/jpeg", 1200, 800, 10)
+            app = WebApplication(catalog)
+
+            status, _, body = app.api_get("/api/statistics")
+
+            self.assertEqual(status, 200)
+            self.assertEqual(json.loads(body)["assets"]["total"], 1)
+
     def test_api_exposes_job_detail_and_recent_events(self):
         with TemporaryDirectory() as tmp:
             catalog = Catalog(Path(tmp) / "catalog.sqlite3")
@@ -69,6 +80,22 @@ class WebTests(unittest.TestCase):
             self.assertTrue(any("pinterest.com/search/pins" in item for item in inputs))
             self.assertIn("https://design.example/gallery", inputs)
 
+    def test_style_profile_changes_site_search_inputs(self):
+        with TemporaryDirectory() as tmp:
+            catalog = Catalog(Path(tmp) / "catalog.sqlite3")
+            app = WebApplication(catalog)
+            with patch("image_collector.cli._launch_worker"):
+                status, _, body = app.api_post("/api/jobs", {
+                    "name": "营销海报", "sites": ["pinterest", "huaban"], "style_profile": "marketing-poster",
+                    "diversity_enabled": True, "target_count": 300,
+                })
+            self.assertEqual(status, 200)
+            detail = catalog.job_detail(json.loads(body)["job_id"])
+            self.assertEqual(detail["config"]["style_profile"], "marketing-poster")
+            keywords = [json.loads(row["metadata_json"])["keyword"] for row in catalog.pending_inputs(detail["id"])]
+            self.assertIn("marketing campaign poster", keywords)
+            self.assertIn("营销海报设计", keywords)
+
     def test_site_presets_and_static_ui_expose_universal_controls(self):
         with TemporaryDirectory() as tmp:
             app = WebApplication(Catalog(Path(tmp) / "catalog.sqlite3"))
@@ -88,6 +115,9 @@ class WebTests(unittest.TestCase):
                 self.assertIn(control, html)
             self.assertIn("质量待确认", html)
             self.assertIn("不会自动删除", html)
+            self.assertIn('data-view="statistics"', html)
+            self.assertIn("job-style-profile", html)
+            self.assertIn("loadStatistics", app.static("/app.js")[2].decode("utf-8"))
 
     def test_diversity_job_uses_broad_keywords_and_150_image_rotation(self):
         with TemporaryDirectory() as tmp:

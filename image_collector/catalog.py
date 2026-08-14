@@ -386,6 +386,69 @@ class Catalog:
     def site_report(self) -> Dict[str, Dict[str, Any]]:
         return self.report(None)["sites"]
 
+    def dataset_statistics(self) -> Dict[str, Any]:
+        """Return bounded, read-only aggregates for the local dataset dashboard."""
+        assets = [dict(row) for row in self.connection.execute(
+            "SELECT local_path, width, height, file_size FROM assets"
+        ).fetchall()]
+        total = len(assets)
+        verified = sum(1 for asset in assets if Path(asset["local_path"]).is_file())
+        total_bytes = sum(int(asset["file_size"] or 0) for asset in assets)
+        average_width = round(sum(int(asset["width"] or 0) for asset in assets) / total) if total else 0
+        average_height = round(sum(int(asset["height"] or 0) for asset in assets) / total) if total else 0
+        distributions = {
+            "categories": self._named_distribution(
+                "SELECT COALESCE(c.name, '未分类') AS name, COUNT(*) AS count FROM assets a "
+                "LEFT JOIN asset_categories ac ON ac.asset_id = a.id LEFT JOIN categories c ON c.id = ac.category_id "
+                "GROUP BY name"
+            ),
+            "tags": self._named_distribution(
+                "SELECT t.name AS name, COUNT(*) AS count FROM asset_tags at JOIN tags t ON t.id = at.tag_id GROUP BY t.name"
+            ),
+            "sites": self._named_distribution(
+                "SELECT s.site AS name, COUNT(DISTINCT ass.asset_id) AS count FROM asset_sources ass "
+                "JOIN sources s ON s.id = ass.source_id WHERE s.site != '' GROUP BY s.site"
+            ),
+            "quality": self._named_distribution(
+                "SELECT quality_status AS name, COUNT(*) AS count FROM assets GROUP BY quality_status"
+            ),
+            "mime_types": self._named_distribution(
+                "SELECT mime_type AS name, COUNT(*) AS count FROM assets GROUP BY mime_type"
+            ),
+            "orientation": self._named_distribution(
+                "SELECT CASE WHEN width = height THEN '方形' WHEN width > height THEN '横版' ELSE '竖版' END AS name, "
+                "COUNT(*) AS count FROM assets WHERE width > 0 AND height > 0 GROUP BY name"
+            ),
+            "resolution": self._named_distribution(
+                "SELECT CASE WHEN width >= 1600 AND height >= 1000 THEN '高清' "
+                "WHEN width < 640 OR height < 480 THEN '低分辨率' ELSE '标准' END AS name, COUNT(*) AS count "
+                "FROM assets GROUP BY name"
+            ),
+        }
+        job_rows = self._named_distribution("SELECT status AS name, COUNT(*) AS count FROM jobs GROUP BY status")
+        completed_jobs = self.connection.execute(
+            "SELECT started_at, finished_at FROM jobs WHERE started_at IS NOT NULL AND finished_at IS NOT NULL"
+        ).fetchall()
+        duration = sum(max(0.0, float(row["finished_at"]) - float(row["started_at"])) for row in completed_jobs)
+        downloaded = self.connection.execute(
+            "SELECT COUNT(*) AS count FROM events WHERE event_type = 'downloaded'"
+        ).fetchone()["count"]
+        return {
+            "assets": {"total": total, "verified": verified, "missing": total - verified, "bytes": total_bytes,
+                       "average_width": average_width, "average_height": average_height},
+            "distribution": distributions,
+            "jobs": job_rows,
+            "performance": {"historical_images_per_minute": downloaded / (duration / 60.0) if duration else 0.0},
+        }
+
+    def _named_distribution(self, query: str, limit: int = 20) -> list[Dict[str, Any]]:
+        rows = self.connection.execute(
+            f"SELECT name, count FROM ({query}) "
+            "ORDER BY count DESC, CASE WHEN name IN ('未分类', '未标记') THEN 1 ELSE 0 END, name ASC LIMIT ?",
+            (limit,),
+        ).fetchall()
+        return [{"name": str(row["name"] or "未标记"), "count": int(row["count"])} for row in rows]
+
     def upsert_asset(self, sha256: str, local_path: str, mime_type: str, width: int, height: int, file_size: int):
         row = self.connection.execute("SELECT id FROM assets WHERE sha256 = ?", (sha256,)).fetchone()
         if row:

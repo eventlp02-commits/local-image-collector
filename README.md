@@ -17,6 +17,8 @@ Local Image Collector is a local-first batch image collection and asset manageme
 - 去重与质量检查：SHA-256 精确去重、感知哈希近似重复、Pillow 尺寸/格式校验、可选 OCR 文本密度标签。
 - 速度统计：记录每个网站的发现数、下载数、重复数、失败数、字节数、耗时、图片/分钟和 MB/分钟。
 - 图片多样性：宽泛关键词搜索时，每个关键词新增指定数量后自动切换，减少风格过度重复。
+- 风格搜索库：内置人像海报、社媒封面、产品宣传、营销海报、信息图、摄影、插画等子类的中英文宽泛词与站点词池；不同网站优先使用不同的检索词组合。
+- 数据统计：Web UI 的“数据统计”页显示本机素材数量、缺失文件、存储占用、分类、标签、网站、质量、分辨率与历史下载速度。
 
 ### 安装
 
@@ -101,6 +103,8 @@ web [--host 127.0.0.1] [--port 8765]
 
 这些运行产物默认被 `.gitignore` 忽略，不会提交到 GitHub。
 
+飞书等内部文档的参考图不写入源码或提交到 GitHub。程序内置的是从参考样本归纳出的关键词、构图和质量规则；如需保留私有参考文件，可放在 `outputs/image_collector/reference_library/`，该目录同样会被忽略。
+
 ### 合规边界
 
 本项目不会移除平台水印，不会破解验证码，不会绕过登录墙、反爬、访问控制、付费墙或限流。所谓“原图/高清”表示站点在当前访问权限下返回的最高可用版本，不代表拥有再分发授权。使用者需要自行确认内容权利、站点规则和用途合规性。
@@ -124,6 +128,8 @@ MIT License. See [LICENSE](LICENSE).
 - Deduplication and quality checks: SHA-256 exact dedupe, perceptual near-duplicate review, Pillow dimension/format validation, and optional OCR text-density tags.
 - Site metrics: records discovered candidates, downloads, duplicates, failures, bytes, duration, images per minute, and MB per minute.
 - Diversity mode: rotates broad search keywords after a configured number of successful new downloads.
+- Style search library: built-in bilingual broad terms and site-specific query pools for portrait posters, social covers, product promotion, marketing posters, infographics, photography, and illustration.
+- Dataset statistics: the Web UI shows local asset totals, missing files, storage use, categories, tags, sites, quality, resolution, and historical download speed.
 
 ### Install
 
@@ -208,6 +214,8 @@ web [--host 127.0.0.1] [--port 8765]
 
 Runtime outputs are ignored by `.gitignore` and should not be committed.
 
+Internal reference images from Feishu or similar documents are not stored in source control. The built-in library contains only derived keywords and style/quality rules. Keep any private reference files under `outputs/image_collector/reference_library/`, which is also ignored.
+
 ### Compliance Boundaries
 
 This project does not remove platform watermarks, solve CAPTCHA, bypass login walls, evade anti-bot systems, access paid content, or ignore rate limits. “Original/high quality” means the highest version available from the site under the current user-accessible session. Users are responsible for rights, platform rules, and downstream use.
@@ -219,4 +227,3 @@ This project does not remove platform watermarks, solve CAPTCHA, bypass login wa
 ### License
 
 MIT License. See [LICENSE](LICENSE).
-

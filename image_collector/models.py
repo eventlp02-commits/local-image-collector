@@ -29,6 +29,7 @@ class JobConfig:
     tags: List[str] = field(default_factory=list)
     requirement: str = ""
     image_type: str = "general"
+    style_profile: str = ""
     include_terms: List[str] = field(default_factory=list)
     exclude_terms: List[str] = field(default_factory=list)
     formats: List[str] = field(default_factory=list)

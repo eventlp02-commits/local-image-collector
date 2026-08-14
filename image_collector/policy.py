@@ -4,6 +4,8 @@ import re
 from dataclasses import asdict, dataclass, field
 from typing import Dict, List, Optional
 
+from image_collector.style_library import get_style_profile, infer_style_profile
+
 
 IMAGE_TYPES = {"general", "portrait", "infographic", "illustration"}
 ORIENTATIONS = {"any", "portrait", "landscape", "square"}
@@ -15,6 +17,7 @@ SUPPORTED_FORMATS = {"jpeg", "png", "webp", "gif"}
 class CollectionPolicy:
     requirement: str = ""
     image_type: str = "general"
+    style_profile: str = ""
     include_terms: List[str] = field(default_factory=list)
     exclude_terms: List[str] = field(default_factory=list)
     formats: List[str] = field(default_factory=list)
@@ -29,6 +32,8 @@ class CollectionPolicy:
     browser_fallback: bool = False
 
     def __post_init__(self) -> None:
+        if self.style_profile and not get_style_profile(self.style_profile):
+            self.style_profile = ""
         if self.image_type not in IMAGE_TYPES:
             self.image_type = "general"
         if self.orientation not in ORIENTATIONS:
@@ -105,5 +110,17 @@ def compile_policy(requirement: str = "", explicit: Optional[Dict[str, object]] 
     if excludes:
         inferred["exclude_terms"] = excludes
 
-    values = {**inferred, **(explicit or {})}
+    explicit = explicit or {}
+    style_profile = str(explicit.get("style_profile") or infer_style_profile(text))
+    profile = get_style_profile(style_profile)
+    if style_profile:
+        inferred["style_profile"] = style_profile
+    if profile:
+        if "orientation" not in inferred and "orientation" not in explicit and profile["orientation"] != "any":
+            inferred["orientation"] = profile["orientation"]
+        if "text_density" not in inferred and "text_density" not in explicit and profile["text_density"] != "any":
+            inferred["text_density"] = profile["text_density"]
+        if "exclude_terms" not in explicit:
+            inferred["exclude_terms"] = list(dict.fromkeys([*inferred.get("exclude_terms", []), *profile["negative_terms"]]))
+    values = {**inferred, **explicit}
     return CollectionPolicy(**{key: value for key, value in values.items() if key in CollectionPolicy.__dataclass_fields__})

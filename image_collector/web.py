@@ -17,6 +17,7 @@ from image_collector.inputs import broad_search_terms, keyword_to_url
 from image_collector.models import JobConfig
 from image_collector.policy import compile_policy
 from image_collector.site_presets import SITE_PRESETS, get_site_preset
+from image_collector.style_library import style_profile_options
 
 
 STATIC_DIR = Path(__file__).with_name("static")
@@ -53,8 +54,12 @@ class WebApplication:
             return self._json(self.catalog.list_reviews(query.get("status", ["pending"])[0]))
         if parsed.path == "/api/sites":
             return self._json(self.catalog.site_report())
+        if parsed.path == "/api/statistics":
+            return self._json(self.catalog.dataset_statistics())
         if parsed.path == "/api/site-presets":
             return self._json(SITE_PRESETS)
+        if parsed.path == "/api/style-profiles":
+            return self._json(style_profile_options())
         if parsed.path == "/api/browser-session":
             return self._json(self.browser_session.status())
         if parsed.path.startswith("/api/assets/") and parsed.path.endswith("/file"):
@@ -102,19 +107,19 @@ class WebApplication:
             explicit = {}
             for key in ("image_type", "include_terms", "exclude_terms", "formats", "orientation", "text_density",
                         "languages", "min_width", "min_height", "max_pages", "max_depth", "same_domain_only",
-                        "browser_fallback"):
+                        "browser_fallback", "style_profile"):
                 if key in payload and payload[key] not in (None, "", []):
                     explicit[key] = payload[key]
             policy = compile_policy(requirement, explicit)
             diversity_enabled = bool(payload.get("diversity_enabled", False))
             planned_inputs = list(urls)
-            search_terms = broad_search_terms(policy.image_type, policy.languages, requirement)
             for raw_site in payload.get("sites", []):
                 site = str(raw_site)
                 preset = get_site_preset(site)
                 if not preset:
                     continue
                 if preset["supports_keyword"]:
+                    search_terms = broad_search_terms(policy.image_type, policy.languages, requirement, policy.style_profile, site)
                     terms = search_terms if diversity_enabled else search_terms[:1]
                     planned_inputs.extend({"url": keyword_to_url(site, term), "keyword": term, "theme": policy.image_type} for term in terms)
                 else:

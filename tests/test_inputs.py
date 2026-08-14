@@ -34,6 +34,11 @@ class InputTests(unittest.TestCase):
         self.assertIn("pinterest.com/search/pins", keyword_to_url("pinterest", "中文 信息图"))
         self.assertIn("huaban.com/search", keyword_to_url("huaban", "排版 海报"))
 
+    def test_broad_terms_can_use_a_style_profile(self):
+        terms = broad_search_terms("general", ["zh"], style_profile="marketing-poster", site="huaban")
+
+        self.assertEqual(terms[0], "营销海报设计")
+
 
 if __name__ == "__main__":
     unittest.main()

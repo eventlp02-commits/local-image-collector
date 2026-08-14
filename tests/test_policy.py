@@ -37,6 +37,11 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(values["requirement"], "editorial illustration")
         self.assertEqual(values["include_terms"], ["editorial"])
 
+    def test_infers_social_cover_style_profile(self):
+        policy = compile_policy("小红书 vlog 封面，竖版")
+
+        self.assertEqual(policy.style_profile, "social-vlog-cover")
+
 
 if __name__ == "__main__":
     unittest.main()

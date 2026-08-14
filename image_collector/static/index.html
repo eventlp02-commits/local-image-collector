@@ -16,6 +16,7 @@
     <button data-view="jobs">任务</button>
     <button data-view="reviews">质量待确认</button>
     <button data-view="sites">网站统计</button>
+    <button data-view="statistics">数据统计</button>
   </nav>
   <main>
     <section id="assets" class="view active">
@@ -37,6 +38,7 @@
         <label class="field requirement"><span>采集要求</span><textarea id="job-requirement" placeholder="例如：中文和英文高密度信息图，竖版，无水印，至少 1200×1800"></textarea></label>
         <label class="field"><span>任务名称</span><input id="job-name" placeholder="任务名称" value="新采集任务"></label>
         <label class="field"><span>图片类型</span><select id="job-image-type"><option value="">自动判断</option><option value="general">通用型</option><option value="portrait">人像</option><option value="infographic">信息图</option><option value="illustration">插画</option></select></label>
+        <label class="field"><span>风格子类</span><select id="job-style-profile"><option value="">自动/不限定</option></select></label>
         <label class="field"><span>目标数量</span><input id="job-target" type="number" min="1" value="100"></label>
         <fieldset id="job-sites" class="site-picker"><legend>网站</legend><div id="site-options" class="site-options"><span>正在加载站点目录...</span></div></fieldset>
         <div class="diversity-panel"><label class="check"><input id="job-diversity" type="checkbox"> <b>图片多样性</b></label><p>开启后只使用“信息图、海报、营销海报”等宽泛词搜索；每成功新增 150 张自动切换下一个关键词。重复、失败和低于最低分辨率的图片不计入 150 张。</p><div id="keyword-preview" class="keyword-preview">选择图片类型后预览宽泛关键词</div></div>
@@ -66,6 +68,7 @@
     </section>
     <section id="reviews" class="view"><div class="review-intro"><span class="eyebrow">QUALITY CHECK</span><h2>质量待确认</h2><p>这里不是删除队列。程序把低分辨率、无法验证格式或疑似近似重复的图片放到这里，请你决定保留或忽略；系统不会自动删除任何已下载图片。</p></div><div id="review-list" class="table"></div></section>
     <section id="sites" class="view"><div id="site-list" class="stats-grid"></div></section>
+    <section id="statistics" class="view"><div class="review-intro"><span class="eyebrow">LOCAL DATASET</span><h2>数据统计</h2><p>基于本机素材目录和 catalog 计算，不会上传文件或访问外部网站。</p></div><div id="statistics-summary" class="stats-grid"></div><div id="statistics-tables" class="statistics-tables"></div></section>
   </main>
   <template id="empty"><p class="empty">暂无数据。采集完成后会自动出现在这里。</p></template>
   <script src="/app.js"></script>

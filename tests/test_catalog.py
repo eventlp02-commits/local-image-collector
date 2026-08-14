@@ -159,6 +159,28 @@ class CatalogTests(unittest.TestCase):
             self.assertEqual(row["category"], "海报")
             self.assertEqual(row["tags"], "中文|高清")
 
+    def test_dataset_statistics_groups_assets_and_reports_missing_files(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            catalog = Catalog(root / "catalog.sqlite3")
+            present = root / "present.jpg"
+            present.write_bytes(b"image")
+            first, _ = catalog.upsert_asset("stats-a", str(present), "image/jpeg", 1800, 1200, 100)
+            second, _ = catalog.upsert_asset("stats-b", str(root / "missing.png"), "image/png", 500, 500, 20)
+            catalog.assign_category(first, catalog.add_category("海报"))
+            catalog.assign_tag(first, catalog.add_tag("中文"))
+            source_id = catalog.upsert_source({"site": "pinterest", "source_url": "https://pinterest.example/a"})
+            catalog.link_asset_source(first, source_id, "https://cdn.example/a.jpg")
+
+            stats = catalog.dataset_statistics()
+
+            self.assertEqual(stats["assets"]["total"], 2)
+            self.assertEqual(stats["assets"]["verified"], 1)
+            self.assertEqual(stats["assets"]["missing"], 1)
+            self.assertEqual(stats["assets"]["bytes"], 120)
+            self.assertEqual(stats["distribution"]["categories"][0], {"name": "海报", "count": 1})
+            self.assertEqual(stats["distribution"]["sites"][0], {"name": "pinterest", "count": 1})
+
 
 if __name__ == "__main__":
     unittest.main()
