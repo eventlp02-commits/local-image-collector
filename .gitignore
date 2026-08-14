@@ -33,3 +33,5 @@ browser_profiles/
 .vscode/
 *.swp
 
+# Local feature worktrees
+.worktrees/
