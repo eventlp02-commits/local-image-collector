@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Atlas Collector</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header class="masthead">
+    <div><span class="eyebrow">LOCAL IMAGE OPERATIONS</span><h1>Atlas Collector</h1></div>
+    <div class="pulse"><i></i> 后台服务运行中</div>
+  </header>
+  <nav>
+    <button class="active" data-view="assets">素材库</button>
+    <button data-view="jobs">任务</button>
+    <button data-view="reviews">质量待确认</button>
+    <button data-view="sites">网站统计</button>
+  </nav>
+  <main>
+    <section id="assets" class="view active">
+      <div class="toolbar">
+        <input id="site-filter" placeholder="网站域名">
+        <input id="tag-filter" placeholder="标签">
+        <input id="category-filter" placeholder="分类">
+        <button id="search">筛选</button>
+        <span id="selection-count">已选 0 张</span>
+        <input id="bulk-category" placeholder="批量分类">
+        <input id="bulk-tags" placeholder="标签，逗号分隔">
+        <button id="assign">应用</button>
+      </div>
+      <div id="asset-grid" class="asset-grid"></div>
+    </section>
+    <section id="jobs" class="view">
+      <form id="job-form" class="job-form">
+        <div class="composer-head"><span class="eyebrow">NEW COLLECTION</span><h2>描述你想收集的图片</h2><p>输入要求，选择网站或填写任意公开网址。系统会先筛选，再下载最高可用分辨率。</p></div>
+        <label class="field requirement"><span>采集要求</span><textarea id="job-requirement" placeholder="例如：中文和英文高密度信息图，竖版，无水印，至少 1200×1800"></textarea></label>
+        <label class="field"><span>任务名称</span><input id="job-name" placeholder="任务名称" value="新采集任务"></label>
+        <label class="field"><span>图片类型</span><select id="job-image-type"><option value="">自动判断</option><option value="general">通用型</option><option value="portrait">人像</option><option value="infographic">信息图</option><option value="illustration">插画</option></select></label>
+        <label class="field"><span>目标数量</span><input id="job-target" type="number" min="1" value="100"></label>
+        <fieldset id="job-sites" class="site-picker"><legend>网站</legend><div id="site-options" class="site-options"><span>正在加载站点目录...</span></div></fieldset>
+        <div class="diversity-panel"><label class="check"><input id="job-diversity" type="checkbox"> <b>图片多样性</b></label><p>开启后只使用“信息图、海报、营销海报”等宽泛词搜索；每成功新增 150 张自动切换下一个关键词。重复、失败和低于最低分辨率的图片不计入 150 张。</p><div id="keyword-preview" class="keyword-preview">选择图片类型后预览宽泛关键词</div></div>
+        <label class="field urls"><span>自定义网址，每行一个</span><textarea id="job-urls" placeholder="https://example.com/gallery"></textarea></label>
+        <div class="browser-session-panel">
+          <div><span class="eyebrow">XIAOHONGSHU SESSION</span><h3>小红书专用登录会话</h3><p>首次打开后登录一次。之后任务会在独立 Chrome 会话中自动滚动账号主页并下载封面，不读取你的日常 Chrome 数据。</p></div>
+          <span id="browser-session-status" class="session-status offline">未连接</span>
+          <button id="browser-session-start" type="button">打开登录浏览器</button>
+          <label class="check"><input id="job-persistent-browser" type="checkbox"> 本任务使用专用 Chrome 会话</label>
+        </div>
+        <details class="advanced"><summary>高级设置</summary><div class="advanced-grid">
+          <label class="field"><span>最小宽度</span><input id="job-min-width" type="number" min="0" placeholder="自动"></label>
+          <label class="field"><span>最小高度</span><input id="job-min-height" type="number" min="0" placeholder="自动"></label>
+          <label class="field"><span>方向</span><select id="job-orientation"><option value="">自动</option><option value="portrait">竖版</option><option value="landscape">横版</option><option value="square">方形</option><option value="any">不限</option></select></label>
+          <label class="field"><span>格式</span><select id="job-formats" multiple><option value="jpeg">JPG</option><option value="png">PNG</option><option value="webp">WEBP</option><option value="gif">GIF</option></select></label>
+          <label class="field"><span>最多扫描页</span><input id="job-max-pages" type="number" min="1" max="500" value="20"></label>
+          <label class="field"><span>链接深度</span><input id="job-max-depth" type="number" min="0" max="5" value="1"></label>
+          <label class="field"><span>图片下载并发</span><select id="job-max-workers"><option value="8">8 · 推荐</option><option value="12">12 · 更快</option><option value="16">16 · 高速</option></select></label>
+          <label class="field"><span>抓取档位</span><select id="job-crawl-profile"><option value="balanced">均衡 · 自动调速</option><option value="polite">礼貌 · 更低频</option><option value="fast">高速 · 空闲时优先</option></select></label>
+          <label class="field"><span>会话引用</span><input id="job-credential-ref" placeholder="Keychain 引用，可选"></label>
+          <label class="check"><input id="job-browser-fallback" type="checkbox"> 静态页面图片不足时启用后台浏览器</label>
+          <label class="check"><input id="job-robots" type="checkbox"> 遵守 robots.txt 的禁止路径和抓取间隔</label>
+        </div></details>
+        <div id="form-error" class="form-error" role="alert"></div><button class="create-button" type="submit">开始后台采集</button>
+      </form>
+      <div id="job-list" class="job-list"><div class="progress-bar" hidden></div><span class="eta" hidden></span></div>
+    </section>
+    <section id="reviews" class="view"><div class="review-intro"><span class="eyebrow">QUALITY CHECK</span><h2>质量待确认</h2><p>这里不是删除队列。程序把低分辨率、无法验证格式或疑似近似重复的图片放到这里，请你决定保留或忽略；系统不会自动删除任何已下载图片。</p></div><div id="review-list" class="table"></div></section>
+    <section id="sites" class="view"><div id="site-list" class="stats-grid"></div></section>
+  </main>
+  <template id="empty"><p class="empty">暂无数据。采集完成后会自动出现在这里。</p></template>
+  <script src="/app.js"></script>
+</body>
+</html>
